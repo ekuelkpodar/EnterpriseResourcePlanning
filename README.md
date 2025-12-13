@@ -21,3 +21,4 @@ npm run dev
 
 ## Enterprise scope
 - See `docs/ERP_HARDENING.md` for upgraded requirements: multi-company/sequence/attachments, workflow rules with SLA, scoped access controls, posting profiles + dimensions + fiscal periods, inventory reservations/costing, custom fields/tags/external refs, global search/command palette/activity stream, idempotency/locking/strict transactions, observability endpoints, webhooks/imports/service accounts, AI copilot guardrails.
+- See `docs/ERP_PLATFORM_EXTENSIBILITY.md` for platform/plug-in blueprint: custom fields/statuses, hooks, domain packs, workflow engine with SLA, immutable ledgers/events, extensible inventory, metrics layer, ops/integration readiness, and holistic prompt block.
