@@ -1,0 +1,241 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id        String   @id @default(uuid())
+  name      String
+  code      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users     User[]
+  roles     Role[]
+  parties   Party[]
+  addresses Address[]
+  contacts  Contact[]
+  products  Product[]
+  productCategories ProductCategory[]
+  uoms      Uom[]
+  priceLists PriceList[]
+  taxRates  TaxRate[]
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  passwordHash  String
+  firstName     String
+  lastName      String
+  tenantId      String
+  tenant        Tenant         @relation(fields: [tenantId], references: [id])
+  roles         UserRole[]
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]     @relation("AuditActor")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  deletedAt     DateTime?
+}
+
+model Role {
+  id          String           @id @default(uuid())
+  name        String
+  code        String
+  tenantId    String
+  tenant      Tenant           @relation(fields: [tenantId], references: [id])
+  permissions RolePermission[]
+  users       UserRole[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([tenantId, code], map: "role_code_tenantId")
+}
+
+model Permission {
+  id        String           @id @default(uuid())
+  code      String
+  roles     RolePermission[]
+  createdAt DateTime         @default(now())
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role        @relation(fields: [roleId], references: [id])
+  permission   Permission  @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id])
+  role   Role @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  tenantId     String
+  actorId      String
+  actor        User     @relation("AuditActor", fields: [actorId], references: [id])
+  entity       String
+  entityId     String
+  action       String
+  before       Json?
+  after        Json?
+  createdAt    DateTime @default(now())
+}
+
+model Party {
+  id         String     @id @default(uuid())
+  tenantId   String
+  tenant     Tenant     @relation(fields: [tenantId], references: [id])
+  type       PartyType
+  name       String
+  code       String
+  addresses  Address[]
+  contacts   Contact[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  deletedAt  DateTime?
+
+  @@unique([tenantId, code], map: "party_code_tenantId")
+}
+
+model Address {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  partyId   String
+  party     Party    @relation(fields: [partyId], references: [id])
+  line1     String
+  line2     String?
+  city      String
+  state     String?
+  country   String
+  postal    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Contact {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  partyId   String
+  party     Party    @relation(fields: [partyId], references: [id])
+  name      String
+  email     String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Product {
+  id          String      @id @default(uuid())
+  tenantId    String
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  name        String
+  sku         String
+  description String?
+  uomId       String
+  uom         Uom         @relation(fields: [uomId], references: [id])
+  categoryId  String?
+  category    ProductCategory? @relation(fields: [categoryId], references: [id])
+  isService   Boolean     @default(false)
+  taxRateId   String?
+  taxRate     TaxRate?    @relation(fields: [taxRateId], references: [id])
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  deletedAt   DateTime?
+  priceListItems PriceListItem[]
+
+  @@unique([tenantId, sku], map: "sku_tenantId")
+}
+
+model ProductCategory {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  code      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products  Product[]
+
+  @@unique([tenantId, code], map: "category_code_tenantId")
+}
+
+model Uom {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  code      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products  Product[]
+
+  @@unique([tenantId, code], map: "uom_code_tenantId")
+}
+
+model PriceList {
+  id        String            @id @default(uuid())
+  tenantId  String
+  tenant    Tenant            @relation(fields: [tenantId], references: [id])
+  name      String
+  currency  String            @default("USD")
+  isDefault Boolean           @default(false)
+  items     PriceListItem[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+}
+
+model PriceListItem {
+  id          String     @id @default(uuid())
+  priceListId String
+  priceList   PriceList  @relation(fields: [priceListId], references: [id])
+  productId   String
+  product     Product    @relation(fields: [productId], references: [id])
+  price       Decimal    @db.Decimal(12, 2)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([priceListId, productId])
+}
+
+model TaxRate {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  rate      Decimal  @db.Decimal(5, 4)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  products  Product[]
+}
+
+enum PartyType {
+  CUSTOMER
+  VENDOR
+  EMPLOYEE
+}
